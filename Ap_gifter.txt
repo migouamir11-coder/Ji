@@ -1,0 +1,987 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer.PlayerGui
+local COLOR_DARK_BG = Color3.new(0.0392157, 0.0392157, 0.0627451)
+local COLOR_GREEN_ACCENT = Color3.new(0.345098, 0.788235, 0.470588)
+local COLOR_TEXT_PRIMARY = Color3.new(0.960784, 0.968627, 1)
+local COLOR_TEXT_MUTED = Color3.new(0.470588, 0.490196, 0.588235)
+local COLOR_ICON_BG = Color3.new(0.0705882, 0.0862745, 0.0705882)
+local COLOR_PROGRESS_BG = Color3.new(0.0862745, 0.0862745, 0.12549)
+local COLOR_MODAL_BG = Color3.new(0.0980392, 0.101961, 0.121569)
+local COLOR_BUY_BTN = Color3.new(0.14902, 0.239216, 0.560784)
+local COLOR_BUY_LOADING = Color3.new(0, 0.4, 1)
+local COLOR_BUY_PROCESSING = Color3.new(0, 0.3, 0.85)
+local SOUND_GIFT = "rbxassetid://83245966620103"
+local IMG_X_BUTTON = "rbxassetid://6031094678"
+local IMG_ITEM_THUMB = "rbxassetid://107341560549618"
+local IMG_SUCCESS = "rbxassetid://135084016839600"
+local IMG_ROBUX = "rbxasset://textures/ui/common/robux@3x.png"
+local NOTIF_DURATION = 5
+local FADE_IN_TIME  = 0.26
+local FADE_OUT_TIME = 0.22
+local MOTION_DISTANCE = 38
+local GAMEPASS_PRICE = 7499
+local function formatNumber(n)
+    local s = tostring(math.floor(n))
+    local result = ""
+    local count = 0
+    for i = #s, 1, -1 do
+        if count > 0 and count % 3 == 0 then result = "," .. result end
+        result = s:sub(i, i) .. result
+        count += 1
+    end
+    return result
+end
+local function parseNumber(s)
+    return tonumber(s:gsub(",", ""):gsub("%s", ""))
+end
+local robuxAmount = 13546
+local function getBalanceDisplay()
+    return formatNumber(robuxAmount)
+end
+local function deductBalance(amount)
+    robuxAmount = math.max(0, robuxAmount - amount)
+end
+local ConfigGui = Instance.new("ScreenGui")
+ConfigGui.Name = "RobuxConfig_r9"
+ConfigGui.ResetOnSpawn = false
+ConfigGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ConfigGui.DisplayOrder = 8888
+ConfigGui.IgnoreGuiInset = true
+ConfigGui.Enabled = false
+ConfigGui.Parent = PlayerGui
+local ToggleTab = Instance.new("TextButton")
+ToggleTab.Name = "ToggleTab"
+ToggleTab.Size = UDim2.new(0, 28, 0, 72)
+ToggleTab.Position = UDim2.new(0, 0, 0.28, -36)
+ToggleTab.BackgroundColor3 = Color3.new(0.14902, 0.239216, 0.560784)
+ToggleTab.BorderSizePixel = 0
+ToggleTab.Text = ""
+ToggleTab.AutoButtonColor = false
+ToggleTab.ZIndex = 8887
+ToggleTab.Visible = false
+ToggleTab.Parent = ConfigGui
+local ToggleTabCorner = Instance.new("UICorner")
+ToggleTabCorner.CornerRadius = UDim.new(0, 8)
+ToggleTabCorner.Parent = ToggleTab
+local ToggleTabCoverLeft = Instance.new("Frame")
+ToggleTabCoverLeft.Size = UDim2.new(0, 10, 1, 0)
+ToggleTabCoverLeft.Position = UDim2.new(0, 0, 0, 0)
+ToggleTabCoverLeft.BackgroundColor3 = Color3.new(0.14902, 0.239216, 0.560784)
+ToggleTabCoverLeft.BorderSizePixel = 0
+ToggleTabCoverLeft.ZIndex = 8886
+ToggleTabCoverLeft.Parent = ToggleTab
+local ToggleLabel = Instance.new("TextLabel")
+ToggleLabel.Size = UDim2.new(1, 0, 1, 0)
+ToggleLabel.BackgroundTransparency = 1
+ToggleLabel.Text = "R$"
+ToggleLabel.TextColor3 = Color3.new(1, 1, 1)
+ToggleLabel.TextSize = 11
+ToggleLabel.Font = Enum.Font.GothamBold
+ToggleLabel.TextWrapped = true
+ToggleLabel.ZIndex = 8888
+ToggleLabel.Parent = ToggleTab
+local ConfigCard = Instance.new("Frame")
+ConfigCard.Name = "ConfigCard"
+ConfigCard.Size = UDim2.new(0, 230, 0, 132)
+ConfigCard.Position = UDim2.new(0, 28, 0.28, -86)
+ConfigCard.BackgroundColor3 = COLOR_DARK_BG
+ConfigCard.BorderSizePixel = 0
+ConfigCard.Visible = true
+ConfigCard.Parent = ConfigGui
+local ConfigCorner = Instance.new("UICorner")
+ConfigCorner.CornerRadius = UDim.new(0, 14)
+ConfigCorner.Parent = ConfigCard
+local ConfigLeftCover = Instance.new("Frame")
+ConfigLeftCover.Size = UDim2.new(0, 14, 1, 0)
+ConfigLeftCover.Position = UDim2.new(0, 0, 0, 0)
+ConfigLeftCover.BackgroundColor3 = COLOR_DARK_BG
+ConfigLeftCover.BorderSizePixel = 0
+ConfigLeftCover.ZIndex = 2
+ConfigLeftCover.Parent = ConfigCard
+local ConfigStroke = Instance.new("UIStroke")
+ConfigStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+ConfigStroke.Color = Color3.new(0.313726, 0.352941, 0.862745)
+ConfigStroke.Thickness = 1
+ConfigStroke.Transparency = 0.45
+ConfigStroke.Parent = ConfigCard
+local ConfigBgGrad = Instance.new("Frame")
+ConfigBgGrad.Size = UDim2.new(1, 0, 1, 0)
+ConfigBgGrad.BackgroundColor3 = Color3.new(1, 1, 1)
+ConfigBgGrad.BackgroundTransparency = 0.95
+ConfigBgGrad.BorderSizePixel = 0
+ConfigBgGrad.ZIndex = 1
+ConfigBgGrad.Parent = ConfigCard
+local ConfigGradient = Instance.new("UIGradient")
+ConfigGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.new(0.345098, 0.396078, 0.94902)),
+    ColorSequenceKeypoint.new(1, Color3.new(0.0392157, 0.0392157, 0.0627451)),
+})
+ConfigGradient.Rotation = 135
+ConfigGradient.Parent = ConfigBgGrad
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 36)
+TitleBar.BackgroundTransparency = 1
+TitleBar.ZIndex = 5
+TitleBar.Parent = ConfigCard
+local ConfigTitle = Instance.new("TextLabel")
+ConfigTitle.Size = UDim2.new(1, -46, 1, 0)
+ConfigTitle.Position = UDim2.new(0, 12, 0, 0)
+ConfigTitle.BackgroundTransparency = 1
+ConfigTitle.Text = "💰  Robux Balance"
+ConfigTitle.TextColor3 = COLOR_TEXT_PRIMARY
+ConfigTitle.TextSize = 13
+ConfigTitle.Font = Enum.Font.GothamBold
+ConfigTitle.TextXAlignment = Enum.TextXAlignment.Left
+ConfigTitle.TextYAlignment = Enum.TextYAlignment.Center
+ConfigTitle.ZIndex = 5
+ConfigTitle.Parent = TitleBar
+local CardCloseBtn = Instance.new("TextButton")
+CardCloseBtn.Size = UDim2.new(0, 30, 0, 30)
+CardCloseBtn.Position = UDim2.new(1, -36, 0, 3)
+CardCloseBtn.BackgroundTransparency = 1
+CardCloseBtn.Text = ""
+CardCloseBtn.AutoButtonColor = false
+CardCloseBtn.ZIndex = 10
+CardCloseBtn.Parent = ConfigCard
+local CardCloseIcon = Instance.new("ImageLabel")
+CardCloseIcon.Image = IMG_X_BUTTON
+CardCloseIcon.ImageColor3 = Color3.new(0.6, 0.6, 0.7)
+CardCloseIcon.ScaleType = Enum.ScaleType.Fit
+CardCloseIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+CardCloseIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+CardCloseIcon.Size = UDim2.new(0, 16, 0, 16)
+CardCloseIcon.BackgroundTransparency = 1
+CardCloseIcon.ZIndex = 11
+CardCloseIcon.Parent = CardCloseBtn
+local Separator = Instance.new("Frame")
+Separator.Size = UDim2.new(1, -24, 0, 1)
+Separator.Position = UDim2.new(0, 12, 0, 36)
+Separator.BackgroundColor3 = Color3.new(0.313726, 0.352941, 0.862745)
+Separator.BackgroundTransparency = 0.55
+Separator.BorderSizePixel = 0
+Separator.ZIndex = 5
+Separator.Parent = ConfigCard
+local BalanceDisplay = Instance.new("TextLabel")
+BalanceDisplay.Size = UDim2.new(1, -16, 0, 22)
+BalanceDisplay.Position = UDim2.new(0, 12, 0, 44)
+BalanceDisplay.BackgroundTransparency = 1
+BalanceDisplay.Text = "Current: " .. getBalanceDisplay() .. " R$"
+BalanceDisplay.TextColor3 = COLOR_GREEN_ACCENT
+BalanceDisplay.TextSize = 12
+BalanceDisplay.Font = Enum.Font.GothamMedium
+BalanceDisplay.TextXAlignment = Enum.TextXAlignment.Left
+BalanceDisplay.ZIndex = 5
+BalanceDisplay.Parent = ConfigCard
+local AmountLabel = Instance.new("TextLabel")
+AmountLabel.Size = UDim2.new(1, -16, 0, 18)
+AmountLabel.Position = UDim2.new(0, 12, 0, 68)
+AmountLabel.BackgroundTransparency = 1
+AmountLabel.Text = "Set amount:"
+AmountLabel.TextColor3 = COLOR_TEXT_MUTED
+AmountLabel.TextSize = 11
+AmountLabel.Font = Enum.Font.GothamMedium
+AmountLabel.TextXAlignment = Enum.TextXAlignment.Left
+AmountLabel.ZIndex = 5
+AmountLabel.Parent = ConfigCard
+local InputBox = Instance.new("Frame")
+InputBox.Size = UDim2.new(1, -24, 0, 34)
+InputBox.Position = UDim2.new(0, 12, 0, 88)
+InputBox.BackgroundColor3 = Color3.new(0.0549, 0.0549, 0.0863)
+InputBox.BorderSizePixel = 0
+InputBox.ZIndex = 5
+InputBox.Parent = ConfigCard
+local InputCorner = Instance.new("UICorner")
+InputCorner.CornerRadius = UDim.new(0, 8)
+InputCorner.Parent = InputBox
+local InputStroke = Instance.new("UIStroke")
+InputStroke.Color = Color3.new(0.313726, 0.352941, 0.862745)
+InputStroke.Transparency = 0.45
+InputStroke.Thickness = 1
+InputStroke.Parent = InputBox
+local InputRobuxIcon = Instance.new("ImageLabel")
+InputRobuxIcon.Image = IMG_ROBUX
+InputRobuxIcon.ScaleType = Enum.ScaleType.Fit
+InputRobuxIcon.Size = UDim2.new(0, 16, 0, 16)
+InputRobuxIcon.Position = UDim2.new(0, 8, 0.5, -8)
+InputRobuxIcon.BackgroundTransparency = 1
+InputRobuxIcon.ZIndex = 6
+InputRobuxIcon.Parent = InputBox
+local TextInput = Instance.new("TextBox")
+TextInput.Size = UDim2.new(1, -34, 1, 0)
+TextInput.Position = UDim2.new(0, 30, 0, 0)
+TextInput.BackgroundTransparency = 1
+TextInput.Text = getBalanceDisplay()
+TextInput.PlaceholderText = "e.g. 13,546"
+TextInput.TextColor3 = Color3.new(1, 1, 1)
+TextInput.PlaceholderColor3 = COLOR_TEXT_MUTED
+TextInput.TextSize = 14
+TextInput.Font = Enum.Font.GothamMedium
+TextInput.TextXAlignment = Enum.TextXAlignment.Left
+TextInput.ClearTextOnFocus = false
+TextInput.ZIndex = 7
+TextInput.Parent = InputBox
+local panelOpen = true
+local function setPanelOpen(open)
+    panelOpen = open
+    ConfigCard.Visible = open
+    ToggleTab.Visible = not open
+    ToggleLabel.Text = "R$"
+end
+CardCloseBtn.MouseButton1Click:Connect(function()
+    setPanelOpen(false)
+end)
+ToggleTab.MouseButton1Click:Connect(function()
+    setPanelOpen(true)
+end)
+ToggleTab.MouseEnter:Connect(function()
+    TweenService:Create(ToggleTab, TweenInfo.new(0.15), {BackgroundColor3 = Color3.new(0.2, 0.35, 0.75)}):Play()
+end)
+ToggleTab.MouseLeave:Connect(function()
+    TweenService:Create(ToggleTab, TweenInfo.new(0.15), {BackgroundColor3 = COLOR_BUY_BTN}):Play()
+end)
+local InterceptBuyButton
+local fakeBuyRef = nil
+local function applyBalance(raw)
+    local n = parseNumber(raw)
+    if not n or n < 0 then return false end
+    local wasZero = robuxAmount <= 0
+    robuxAmount = math.floor(n)
+    TextInput.Text = formatNumber(robuxAmount)
+    BalanceDisplay.Text = "Current: " .. getBalanceDisplay() .. " R$"
+    if wasZero and robuxAmount > 0 then
+        task.defer(InterceptBuyButton)
+    end
+    return true
+end
+local isTyping = false
+TextInput:GetPropertyChangedSignal("Text"):Connect(function()
+    if isTyping then return end
+    isTyping = true
+    local raw = TextInput.Text:gsub(",", ""):gsub("%D", "")
+    if raw ~= "" then
+        local n = tonumber(raw)
+        if n then
+            local formatted = formatNumber(n)
+            if TextInput.Text ~= formatted then
+                TextInput.Text = formatted
+                TextInput.CursorPosition = #formatted + 1
+            end
+            local wasZero = robuxAmount <= 0
+            robuxAmount = n
+            BalanceDisplay.Text = "Current: " .. getBalanceDisplay() .. " R$"
+            if wasZero and robuxAmount > 0 then
+                task.defer(InterceptBuyButton)
+            end
+        end
+    end
+    isTyping = false
+end)
+TextInput.FocusLost:Connect(function()
+    applyBalance(TextInput.Text)
+    TweenService:Create(InputStroke, TweenInfo.new(0.15), {Transparency = 0.45}):Play()
+end)
+TextInput.Focused:Connect(function()
+    TweenService:Create(InputStroke, TweenInfo.new(0.15), {Transparency = 0}):Play()
+end)
+local function PlayEntryWithMotion(scrim, card)
+    card.AnchorPoint = Vector2.new(0.5, 0.5)
+    card.Position = UDim2.new(0.5, 0, 0.5, MOTION_DISTANCE)
+    card.GroupTransparency = 1
+    scrim.BackgroundTransparency = 1
+    local ti = TweenInfo.new(FADE_IN_TIME, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+    TweenService:Create(scrim, ti, {BackgroundTransparency = 0.4}):Play()
+    TweenService:Create(card, ti, {GroupTransparency = 0, Position = UDim2.new(0.5, 0, 0.5, 0)}):Play()
+end
+local function PlayExitWithMotion(scrim, card, callback)
+    local ti = TweenInfo.new(FADE_OUT_TIME, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+    if scrim then TweenService:Create(scrim, ti, {BackgroundTransparency = 1}):Play() end
+    TweenService:Create(card, ti, {GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, MOTION_DISTANCE)}):Play()
+    task.delay(FADE_OUT_TIME, function()
+        if callback then callback() end
+    end)
+end
+local NotifGui = Instance.new("ScreenGui")
+NotifGui.Name = "ModernNotif_66191"
+NotifGui.ResetOnSpawn = false
+NotifGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+NotifGui.DisplayOrder = 9999
+NotifGui.IgnoreGuiInset = true
+NotifGui.Parent = PlayerGui
+local Card = Instance.new("CanvasGroup")
+Card.Name = "Card"
+Card.Size = UDim2.new(0, 360, 0, 130)
+Card.Position = UDim2.new(1, 20, 1, -24)
+Card.AnchorPoint = Vector2.new(1, 1)
+Card.BackgroundColor3 = COLOR_DARK_BG
+Card.BorderSizePixel = 0
+Card.GroupTransparency = 0
+Card.Parent = NotifGui
+local CardCorner = Instance.new("UICorner")
+CardCorner.CornerRadius = UDim.new(0, 16)
+CardCorner.Parent = Card
+local CardStroke = Instance.new("UIStroke")
+CardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+CardStroke.Color = Color3.new(0.313726, 0.352941, 0.862745)
+CardStroke.Thickness = 1
+CardStroke.Transparency = 0.6
+CardStroke.Parent = Card
+local BgGrad = Instance.new("Frame")
+BgGrad.Name = "BgGrad"
+BgGrad.Size = UDim2.new(1, 0, 1, 0)
+BgGrad.BackgroundColor3 = Color3.new(1, 1, 1)
+BgGrad.BackgroundTransparency = 0.95
+BgGrad.BorderSizePixel = 0
+BgGrad.ZIndex = 1
+BgGrad.Parent = Card
+local BgGradient = Instance.new("UIGradient")
+BgGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.new(0.345098, 0.788235, 0.470588)),
+    ColorSequenceKeypoint.new(0.5, Color3.new(0.345098, 0.396078, 0.94902)),
+    ColorSequenceKeypoint.new(1, Color3.new(0.0392157, 0.0392157, 0.0627451)),
+})
+BgGradient.Rotation = 135
+BgGradient.Parent = BgGrad
+local SideContainer = Instance.new("Frame")
+SideContainer.Name = "SideContainer"
+SideContainer.Size = UDim2.new(0, 4, 0.55, 0)
+SideContainer.Position = UDim2.new(0, 8, 0.28, 0)
+SideContainer.BackgroundTransparency = 1
+SideContainer.ZIndex = 5
+SideContainer.Parent = Card
+local SideBar = Instance.new("Frame")
+SideBar.Name = "SideBar"
+SideBar.Size = UDim2.new(1, 0, 1, 0)
+SideBar.BackgroundColor3 = COLOR_GREEN_ACCENT
+SideBar.BorderSizePixel = 0
+SideBar.Parent = SideContainer
+local SideBarCorner = Instance.new("UICorner")
+SideBarCorner.CornerRadius = UDim.new(1, 0)
+SideBarCorner.Parent = SideBar
+local SideBarGrad = Instance.new("UIGradient")
+SideBarGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.new(0.345098, 0.862745, 0.509804)),
+    ColorSequenceKeypoint.new(1, Color3.new(0.196078, 0.627451, 0.392157)),
+})
+SideBarGrad.Rotation = 90
+SideBarGrad.Parent = SideBar
+local IconContainer = Instance.new("Frame")
+IconContainer.Name = "IconContainer"
+IconContainer.Size = UDim2.new(0, 50, 0, 50)
+IconContainer.Position = UDim2.new(0, 24, 0, 20)
+IconContainer.BackgroundTransparency = 1
+IconContainer.Parent = Card
+local IconGlow = Instance.new("Frame")
+IconGlow.Size = UDim2.new(1, 14, 1, 14)
+IconGlow.Position = UDim2.new(0.5, 0, 0.5, 0)
+IconGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+IconGlow.BackgroundColor3 = COLOR_GREEN_ACCENT
+IconGlow.BackgroundTransparency = 0.85
+IconGlow.BorderSizePixel = 0
+IconGlow.ZIndex = 4
+IconGlow.Parent = IconContainer
+Instance.new("UICorner", IconGlow).CornerRadius = UDim.new(1, 0)
+local IconCircle = Instance.new("Frame")
+IconCircle.Size = UDim2.new(1, 0, 1, 0)
+IconCircle.BackgroundColor3 = COLOR_ICON_BG
+IconCircle.BorderSizePixel = 0
+IconCircle.ZIndex = 5
+IconCircle.Parent = IconContainer
+Instance.new("UICorner", IconCircle).CornerRadius = UDim.new(1, 0)
+local IconCircleStroke = Instance.new("UIStroke")
+IconCircleStroke.Color = COLOR_GREEN_ACCENT
+IconCircleStroke.Thickness = 2.5
+IconCircleStroke.Transparency = 0.2
+IconCircleStroke.Parent = IconCircle
+local CheckLabel = Instance.new("TextLabel")
+CheckLabel.Size = UDim2.new(1, 0, 1, -2)
+CheckLabel.BackgroundTransparency = 1
+CheckLabel.Text = "✓"
+CheckLabel.TextColor3 = COLOR_GREEN_ACCENT
+CheckLabel.TextSize = 26
+CheckLabel.Font = Enum.Font.GothamBold
+CheckLabel.ZIndex = 6
+CheckLabel.Parent = IconCircle
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -90, 0, 26)
+TitleLabel.Position = UDim2.new(0, 80, 0, 20)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "Successfully Injected"
+TitleLabel.TextColor3 = COLOR_TEXT_PRIMARY
+TitleLabel.TextSize = 19
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.ZIndex = 5
+TitleLabel.Parent = Card
+local SubtitleLabel = Instance.new("TextLabel")
+SubtitleLabel.Size = UDim2.new(1, -90, 0, 18)
+SubtitleLabel.Position = UDim2.new(0, 80, 0, 48)
+SubtitleLabel.BackgroundTransparency = 1
+SubtitleLabel.Text = "Loader executed • Waiting..."
+SubtitleLabel.TextColor3 = COLOR_TEXT_MUTED
+SubtitleLabel.TextSize = 14
+SubtitleLabel.Font = Enum.Font.GothamMedium
+SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+SubtitleLabel.ZIndex = 5
+SubtitleLabel.Parent = Card
+local ProgressOuter = Instance.new("Frame")
+ProgressOuter.Size = UDim2.new(1, -32, 0, 8)
+ProgressOuter.Position = UDim2.new(0, 16, 1, -28)
+ProgressOuter.BackgroundColor3 = COLOR_PROGRESS_BG
+ProgressOuter.BorderSizePixel = 0
+ProgressOuter.ClipsDescendants = true
+ProgressOuter.ZIndex = 5
+ProgressOuter.Parent = Card
+Instance.new("UICorner", ProgressOuter).CornerRadius = UDim.new(1, 0)
+local ProgressOuterStroke = Instance.new("UIStroke")
+ProgressOuterStroke.Color = Color3.new(0.137255, 0.137255, 0.196078)
+ProgressOuterStroke.Transparency = 0.3
+ProgressOuterStroke.Thickness = 1
+ProgressOuterStroke.Parent = ProgressOuter
+local ProgressFill = Instance.new("Frame")
+ProgressFill.Size = UDim2.new(1, 0, 1, 0)
+ProgressFill.BackgroundColor3 = Color3.new(0.345098, 0.862745, 0.509804)
+ProgressFill.BorderSizePixel = 0
+ProgressFill.ZIndex = 6
+ProgressFill.Parent = ProgressOuter
+local ProgressFillGrad = Instance.new("UIGradient")
+ProgressFillGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.new(0.345098, 0.862745, 0.509804)),
+    ColorSequenceKeypoint.new(0.4, Color3.new(0.27451, 0.705882, 0.784314)),
+    ColorSequenceKeypoint.new(0.7, Color3.new(0.345098, 0.396078, 0.94902)),
+    ColorSequenceKeypoint.new(1, Color3.new(0.509804, 0.392157, 1)),
+})
+ProgressFillGrad.Parent = ProgressFill
+local Shimmer = Instance.new("Frame")
+Shimmer.Size = UDim2.new(0.3, 0, 1, 0)
+Shimmer.BackgroundColor3 = Color3.new(1, 1, 1)
+Shimmer.BackgroundTransparency = 0.7
+Shimmer.BorderSizePixel = 0
+Shimmer.ZIndex = 7
+Shimmer.Parent = ProgressFill
+local ShimmerGrad = Instance.new("UIGradient")
+ShimmerGrad.Transparency = NumberSequence.new({
+    NumberSequenceKeypoint.new(0, 1),
+    NumberSequenceKeypoint.new(0.5, 0),
+    NumberSequenceKeypoint.new(1, 1),
+})
+ShimmerGrad.Parent = Shimmer
+local TimerLabel = Instance.new("TextLabel")
+TimerLabel.Size = UDim2.new(0, 48, 0, 16)
+TimerLabel.Position = UDim2.new(1, -20, 1, -44)
+TimerLabel.AnchorPoint = Vector2.new(1, 0)
+TimerLabel.BackgroundTransparency = 1
+TimerLabel.Text = tostring(NOTIF_DURATION) .. "s"
+TimerLabel.TextColor3 = Color3.new(0.254902, 0.266667, 0.352941)
+TimerLabel.TextSize = 12
+TimerLabel.Font = Enum.Font.Gotham
+TimerLabel.TextXAlignment = Enum.TextXAlignment.Right
+TimerLabel.ZIndex = 6
+TimerLabel.Parent = Card
+TweenService:Create(Card, TweenInfo.new(0.54, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+    Position = UDim2.new(1, -20, 1, -30),
+}):Play()
+TweenService:Create(ProgressFill, TweenInfo.new(NOTIF_DURATION, Enum.EasingStyle.Linear), {
+    Size = UDim2.new(0, 0, 1, 0),
+}):Play()
+local function playShimmer()
+    if not Shimmer.Parent then return end
+    Shimmer.Position = UDim2.new(-0.3, 0, 0, 0)
+    local t = TweenService:Create(Shimmer, TweenInfo.new(1.2, Enum.EasingStyle.Linear), {Position = UDim2.new(1, 0, 0, 0)})
+    t:Play()
+    t.Completed:Connect(function() if Shimmer.Parent then playShimmer() end end)
+end
+playShimmer()
+local gradRotation = 135
+RunService.RenderStepped:Connect(function(dt)
+    if not NotifGui.Parent then return end
+    gradRotation = (gradRotation + dt * 18) % 360
+    BgGradient.Rotation = gradRotation
+end)
+local LaunchAfterLoader
+local loaderDone = false
+local countdownConn
+local remaining = NOTIF_DURATION
+countdownConn = RunService.Heartbeat:Connect(function(dt)
+    if loaderDone then return end
+    remaining -= dt
+    local secs = math.max(0, math.ceil(remaining))
+    TimerLabel.Text = tostring(secs) .. "s"
+    if secs <= 2 then SubtitleLabel.Text = "Launching script..." end
+    if remaining <= 0 then
+        loaderDone = true
+        countdownConn:Disconnect()
+        TimerLabel.Text = "0s"
+        SubtitleLabel.Text = "Launching now!"
+        task.delay(0.5, function()
+            PlayExitWithMotion(nil, Card, function()
+                NotifGui:Destroy()
+                if LaunchAfterLoader then LaunchAfterLoader() end
+            end)
+        end)
+    end
+end)
+local function ShowBuyModal(itemName, itemPrice, itemImage, onConfirm, onClose)
+    local ModalGui = Instance.new("ScreenGui")
+    ModalGui.Name = "pnLjgNfmGDjE"
+    ModalGui.DisplayOrder = 999
+    ModalGui.ResetOnSpawn = false
+    ModalGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    ModalGui.IgnoreGuiInset = true
+    local Scrim = Instance.new("Frame")
+    Scrim.Size = UDim2.new(1, 0, 1, 0)
+    Scrim.BackgroundColor3 = Color3.new(0, 0, 0)
+    Scrim.BackgroundTransparency = 1
+    Scrim.BorderSizePixel = 0
+    Scrim.ZIndex = 10
+    Scrim.Parent = ModalGui
+    local Modal = Instance.new("CanvasGroup")
+    Modal.Size = UDim2.new(0, 480, 0, 210)
+    Modal.Position = UDim2.new(0.5, 0, 0.5, 0)
+    Modal.AnchorPoint = Vector2.new(0.5, 0.5)
+    Modal.BackgroundColor3 = COLOR_MODAL_BG
+    Modal.BorderSizePixel = 0
+    Modal.GroupTransparency = 1
+    Modal.ZIndex = 11
+    Modal.Parent = ModalGui
+    Instance.new("UICorner", Modal).CornerRadius = UDim.new(0, 18)
+    local BuyHeader = Instance.new("TextLabel")
+    BuyHeader.Size = UDim2.new(1, -180, 0, 60)
+    BuyHeader.Position = UDim2.new(0, 20, 0, 0)
+    BuyHeader.BackgroundTransparency = 1
+    BuyHeader.Text = "Buy Item"
+    BuyHeader.TextColor3 = Color3.new(1, 1, 1)
+    BuyHeader.TextSize = 24
+    BuyHeader.Font = Enum.Font.BuilderSansMedium
+    BuyHeader.TextYAlignment = Enum.TextYAlignment.Center
+    BuyHeader.TextXAlignment = Enum.TextXAlignment.Left
+    BuyHeader.ZIndex = 12
+    BuyHeader.Parent = Modal
+    local CloseBtn = Instance.new("ImageButton")
+    CloseBtn.Image = ""
+    CloseBtn.BackgroundTransparency = 1
+    CloseBtn.Position = UDim2.new(1, -50, 0, 0)
+    CloseBtn.Size = UDim2.new(0, 50, 0, 60)
+    CloseBtn.ZIndex = 12
+    CloseBtn.Parent = Modal
+    local CloseIcon = Instance.new("ImageLabel")
+    CloseIcon.Image = IMG_X_BUTTON
+    CloseIcon.ImageColor3 = Color3.new(0.823529, 0.823529, 0.823529)
+    CloseIcon.ScaleType = Enum.ScaleType.Fit
+    CloseIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+    CloseIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+    CloseIcon.Size = UDim2.new(0, 26, 0, 26)
+    CloseIcon.BackgroundTransparency = 1
+    CloseIcon.ZIndex = 13
+    CloseIcon.Parent = CloseBtn
+    local BalanceContainer = Instance.new("Frame")
+    BalanceContainer.Size = UDim2.new(0, 130, 0, 60)
+    BalanceContainer.Position = UDim2.new(1, -140, 0, 0)
+    BalanceContainer.BackgroundTransparency = 1
+    BalanceContainer.ZIndex = 12
+    BalanceContainer.Parent = Modal
+    local RobuxIcon = Instance.new("ImageLabel")
+    RobuxIcon.Image = IMG_ROBUX
+    RobuxIcon.ScaleType = Enum.ScaleType.Fit
+    RobuxIcon.Size = UDim2.new(0, 20, 0, 20)
+    RobuxIcon.AnchorPoint = Vector2.new(0, 0.5)
+    RobuxIcon.Position = UDim2.new(0, 0, 0.5, 0)
+    RobuxIcon.BackgroundTransparency = 1
+    RobuxIcon.ZIndex = 12
+    RobuxIcon.Parent = BalanceContainer
+    local BalanceLabel = Instance.new("TextLabel")
+    BalanceLabel.Size = UDim2.new(1, -28, 1, 0)
+    BalanceLabel.Position = UDim2.new(0, 28, 0, 0)
+    BalanceLabel.BackgroundTransparency = 1
+    BalanceLabel.Text = getBalanceDisplay()
+    BalanceLabel.TextColor3 = Color3.new(0.95, 0.95, 0.95)
+    BalanceLabel.TextSize = 18
+    BalanceLabel.Font = Enum.Font.GothamMedium
+    BalanceLabel.TextXAlignment = Enum.TextXAlignment.Left
+    BalanceLabel.TextYAlignment = Enum.TextYAlignment.Center
+    BalanceLabel.ZIndex = 12
+    BalanceLabel.Parent = BalanceContainer
+    local ItemRow = Instance.new("Frame")
+    ItemRow.Size = UDim2.new(1, -40, 0, 74)
+    ItemRow.Position = UDim2.new(0, 20, 0, 70)
+    ItemRow.BackgroundTransparency = 1
+    ItemRow.ZIndex = 12
+    ItemRow.Parent = Modal
+    local ItemThumb = Instance.new("ImageLabel")
+    ItemThumb.Image = itemImage or IMG_ITEM_THUMB
+    ItemThumb.AnchorPoint = Vector2.new(0, 0.5)
+    ItemThumb.Position = UDim2.new(0, 0, 0.5, 0)
+    ItemThumb.Size = UDim2.new(0, 54, 0, 54)
+    ItemThumb.BackgroundTransparency = 1
+    ItemThumb.ZIndex = 12
+    ItemThumb.Parent = ItemRow
+    local ItemNameLabel = Instance.new("TextLabel")
+    ItemNameLabel.Size = UDim2.new(1, -70, 0, 24)
+    ItemNameLabel.Position = UDim2.new(0, 68, 0, 6)
+    ItemNameLabel.BackgroundTransparency = 1
+    ItemNameLabel.Text = itemName
+    ItemNameLabel.TextColor3 = Color3.new(1, 1, 1)
+    ItemNameLabel.TextSize = 17
+    ItemNameLabel.Font = Enum.Font.GothamSemibold
+    ItemNameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    ItemNameLabel.ZIndex = 12
+    ItemNameLabel.Parent = ItemRow
+    local PriceRow = Instance.new("Frame")
+    PriceRow.Size = UDim2.new(0, 140, 0, 22)
+    PriceRow.Position = UDim2.new(0, 64, 0, 34)
+    PriceRow.BackgroundTransparency = 1
+    PriceRow.ZIndex = 12
+    PriceRow.Parent = ItemRow
+    local PriceIcon = Instance.new("ImageLabel")
+    PriceIcon.Image = IMG_ROBUX
+    PriceIcon.ScaleType = Enum.ScaleType.Fit
+    PriceIcon.Size = UDim2.new(0, 20, 0, 20)
+    PriceIcon.AnchorPoint = Vector2.new(0, 0.5)
+    PriceIcon.Position = UDim2.new(0, 0, 0.5, 0)
+    PriceIcon.BackgroundTransparency = 1
+    PriceIcon.ZIndex = 13
+    PriceIcon.Parent = PriceRow
+    local PriceLabelUI = Instance.new("TextLabel")
+    PriceLabelUI.Size = UDim2.new(1, -28, 1, 0)
+    PriceLabelUI.Position = UDim2.new(0, 28, 0, 0)
+    PriceLabelUI.BackgroundTransparency = 1
+    PriceLabelUI.Text = itemPrice
+    PriceLabelUI.TextColor3 = Color3.new(1, 1, 1)
+    PriceLabelUI.TextSize = 16
+    PriceLabelUI.Font = Enum.Font.GothamMedium
+    PriceLabelUI.TextXAlignment = Enum.TextXAlignment.Left
+    PriceLabelUI.TextYAlignment = Enum.TextYAlignment.Center
+    PriceLabelUI.ZIndex = 13
+    PriceLabelUI.Parent = PriceRow
+    local BuyBtn = Instance.new("TextButton")
+    BuyBtn.Size = UDim2.new(1, -40, 0, 48)
+    BuyBtn.Position = UDim2.new(0, 20, 1, -68)
+    BuyBtn.BackgroundColor3 = Color3.new(0.0863, 0.0863, 0.1255)
+    BuyBtn.BorderSizePixel = 0
+    BuyBtn.ClipsDescendants = true
+    BuyBtn.Text = ""
+    BuyBtn.AutoButtonColor = false
+    BuyBtn.Active = false
+    BuyBtn.ZIndex = 12
+    BuyBtn.Parent = Modal
+    Instance.new("UICorner", BuyBtn).CornerRadius = UDim.new(0, 14)
+    local LoadingFill = Instance.new("Frame")
+    LoadingFill.Size = UDim2.new(0, 0, 1, 0)
+    LoadingFill.BackgroundColor3 = COLOR_BUY_LOADING
+    LoadingFill.BorderSizePixel = 0
+    LoadingFill.ZIndex = 13
+    LoadingFill.Parent = BuyBtn
+    Instance.new("UICorner", LoadingFill).CornerRadius = UDim.new(0, 14)
+    local LoadShimmer = Instance.new("Frame")
+    LoadShimmer.Size = UDim2.new(0.5, 0, 1, 0)
+    LoadShimmer.Position = UDim2.new(-0.5, 0, 0, 0)
+    LoadShimmer.BackgroundColor3 = Color3.new(1, 1, 1)
+    LoadShimmer.BackgroundTransparency = 1
+    LoadShimmer.ZIndex = 14
+    LoadShimmer.Parent = LoadingFill
+    local LoadShimmerGrad = Instance.new("UIGradient")
+    LoadShimmerGrad.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(0.4, 0.75),
+        NumberSequenceKeypoint.new(0.6, 0.75),
+        NumberSequenceKeypoint.new(1, 1),
+    })
+    LoadShimmerGrad.Parent = LoadShimmer
+    local BuyLabel = Instance.new("TextLabel")
+    BuyLabel.Size = UDim2.new(1, 0, 1, 0)
+    BuyLabel.BackgroundTransparency = 1
+    BuyLabel.Text = "Buy"
+    BuyLabel.TextColor3 = Color3.new(1, 1, 1)
+    BuyLabel.TextTransparency = 0.55
+    BuyLabel.TextSize = 18
+    BuyLabel.Font = Enum.Font.GothamBold
+    BuyLabel.ZIndex = 15
+    BuyLabel.Parent = BuyBtn
+    ModalGui.Parent = CoreGui
+    PlayEntryWithMotion(Scrim, Modal)
+    local function sweepShimmer()
+        if not LoadingFill.Parent then return end
+        LoadShimmer.Position = UDim2.new(-0.5, 0, 0, 0)
+        local st = TweenService:Create(LoadShimmer, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {Position = UDim2.new(1, 0, 0, 0)})
+        st:Play()
+        st.Completed:Connect(function(s)
+            if s == Enum.PlaybackState.Completed and LoadingFill.Parent then sweepShimmer() end
+        end)
+    end
+    task.delay(0.4, function()
+        sweepShimmer()
+        local fillTween = TweenService:Create(LoadingFill, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {Size = UDim2.new(1, 0, 1, 0)})
+        fillTween:Play()
+        fillTween.Completed:Connect(function()
+            BuyBtn.BackgroundColor3 = COLOR_BUY_BTN
+            LoadingFill.BackgroundColor3 = COLOR_BUY_BTN
+            LoadingFill.Size = UDim2.new(1, 0, 1, 0)
+            TweenService:Create(BuyLabel, TweenInfo.new(0.12), {TextTransparency = 0}):Play()
+            BuyBtn.Active = true
+        end)
+    end)
+    CloseBtn.MouseButton1Click:Connect(function()
+        if not BuyBtn.Active then return end
+        PlayExitWithMotion(Scrim, Modal, function()
+            ModalGui:Destroy()
+            if onClose then onClose() end
+        end)
+    end)
+    BuyBtn.MouseButton1Click:Connect(function()
+        if not BuyBtn.Active then return end
+        BuyBtn.Active = false
+        TweenService:Create(LoadingFill, TweenInfo.new(0.1), {BackgroundColor3 = COLOR_BUY_PROCESSING}):Play()
+        task.delay(0.9, function()
+            PlayExitWithMotion(Scrim, Modal, function()
+                ModalGui:Destroy()
+                task.wait(0.9)
+                if onConfirm then onConfirm() end
+            end)
+        end)
+    end)
+end
+local function ShowPurchaseConfirmation(targetPlayer, onDone)
+    local ConfirmGui = Instance.new("ScreenGui")
+    ConfirmGui.Name = "ConfirmGui"
+    ConfirmGui.DisplayOrder = 999
+    ConfirmGui.ResetOnSpawn = false
+    ConfirmGui.IgnoreGuiInset = true
+    local Scrim2 = Instance.new("Frame")
+    Scrim2.Size = UDim2.new(1, 0, 1, 0)
+    Scrim2.BackgroundColor3 = Color3.new(0, 0, 0)
+    Scrim2.BackgroundTransparency = 1
+    Scrim2.BorderSizePixel = 0
+    Scrim2.ZIndex = 10
+    Scrim2.Parent = ConfirmGui
+    local ConfirmCard = Instance.new("CanvasGroup")
+    ConfirmCard.Name = "cAFYmKVtAS"
+    ConfirmCard.Size = UDim2.new(0, 480, 0, 210)
+    ConfirmCard.Position = UDim2.new(0.5, 0, 0.5, 0)
+    ConfirmCard.AnchorPoint = Vector2.new(0.5, 0.5)
+    ConfirmCard.BackgroundColor3 = COLOR_MODAL_BG
+    ConfirmCard.BorderSizePixel = 0
+    ConfirmCard.GroupTransparency = 1
+    ConfirmCard.ZIndex = 11
+    ConfirmCard.Parent = ConfirmGui
+    Instance.new("UICorner", ConfirmCard).CornerRadius = UDim.new(0, 18)
+    local ConfirmTitle = Instance.new("TextLabel")
+    ConfirmTitle.Size = UDim2.new(1, -60, 0, 60)
+    ConfirmTitle.Position = UDim2.new(0, 20, 0, 0)
+    ConfirmTitle.BackgroundTransparency = 1
+    ConfirmTitle.Text = "Purchase Completed"
+    ConfirmTitle.TextColor3 = Color3.new(1, 1, 1)
+    ConfirmTitle.TextSize = 22
+    ConfirmTitle.Font = Enum.Font.BuilderSansMedium
+    ConfirmTitle.TextXAlignment = Enum.TextXAlignment.Left
+    ConfirmTitle.TextYAlignment = Enum.TextYAlignment.Center
+    ConfirmTitle.ZIndex = 12
+    ConfirmTitle.Parent = ConfirmCard
+    local ConfirmClose = Instance.new("ImageButton")
+    ConfirmClose.BackgroundTransparency = 1
+    ConfirmClose.Position = UDim2.new(1, -50, 0, 0)
+    ConfirmClose.Size = UDim2.new(0, 50, 0, 60)
+    ConfirmClose.ZIndex = 12
+    ConfirmClose.Parent = ConfirmCard
+    local ConfirmCloseIcon = Instance.new("ImageLabel")
+    ConfirmCloseIcon.Image = IMG_X_BUTTON
+    ConfirmCloseIcon.ImageColor3 = Color3.new(0.823529, 0.823529, 0.823529)
+    ConfirmCloseIcon.ScaleType = Enum.ScaleType.Fit
+    ConfirmCloseIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+    ConfirmCloseIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+    ConfirmCloseIcon.Size = UDim2.new(0, 26, 0, 26)
+    ConfirmCloseIcon.BackgroundTransparency = 1
+    ConfirmCloseIcon.ZIndex = 13
+    ConfirmCloseIcon.Parent = ConfirmClose
+    local SuccessIcon = Instance.new("ImageLabel")
+    SuccessIcon.Image = IMG_SUCCESS
+    SuccessIcon.AnchorPoint = Vector2.new(0.5, 0)
+    SuccessIcon.Position = UDim2.new(0.5, 0, 0, 68)
+    SuccessIcon.Size = UDim2.new(0, 52, 0, 52)
+    SuccessIcon.BackgroundTransparency = 1
+    SuccessIcon.ZIndex = 12
+    SuccessIcon.Parent = ConfirmCard
+    local ConfirmBody = Instance.new("TextLabel")
+    ConfirmBody.Size = UDim2.new(1, -40, 0, 32)
+    ConfirmBody.Position = UDim2.new(0, 20, 0, 128)
+    ConfirmBody.BackgroundTransparency = 1
+    ConfirmBody.Text = "You have successfully bought '[GIFT] Admin Commands'."
+    ConfirmBody.TextColor3 = Color3.new(0.75, 0.75, 0.75)
+    ConfirmBody.TextSize = 13
+    ConfirmBody.Font = Enum.Font.Gotham
+    ConfirmBody.TextWrapped = true
+    ConfirmBody.TextXAlignment = Enum.TextXAlignment.Left
+    ConfirmBody.ZIndex = 12
+    ConfirmBody.Parent = ConfirmCard
+    local OkBtn = Instance.new("TextButton")
+    OkBtn.Size = UDim2.new(1, -40, 0, 44)
+    OkBtn.Position = UDim2.new(0, 20, 1, -56)
+    OkBtn.BackgroundColor3 = COLOR_BUY_BTN
+    OkBtn.BorderSizePixel = 0
+    OkBtn.Text = ""
+    OkBtn.AutoButtonColor = false
+    OkBtn.ZIndex = 12
+    OkBtn.Parent = ConfirmCard
+    Instance.new("UICorner", OkBtn).CornerRadius = UDim.new(0, 14)
+    local OkLabel = Instance.new("TextLabel")
+    OkLabel.Size = UDim2.new(1, 0, 1, 0)
+    OkLabel.BackgroundTransparency = 1
+    OkLabel.Text = "OK"
+    OkLabel.TextColor3 = Color3.new(1, 1, 1)
+    OkLabel.TextSize = 18
+    OkLabel.Font = Enum.Font.GothamBold
+    OkLabel.ZIndex = 13
+    OkLabel.Parent = OkBtn
+    OkBtn.MouseEnter:Connect(function()
+        TweenService:Create(OkBtn, TweenInfo.new(0.15), {BackgroundColor3 = Color3.new(0.2, 0.35, 0.75)}):Play()
+    end)
+    OkBtn.MouseLeave:Connect(function()
+        TweenService:Create(OkBtn, TweenInfo.new(0.15), {BackgroundColor3 = COLOR_BUY_BTN}):Play()
+    end)
+    ConfirmGui.Parent = CoreGui
+    PlayEntryWithMotion(Scrim2, ConfirmCard)
+    local function closeConfirm()
+        PlayExitWithMotion(Scrim2, ConfirmCard, function()
+            ConfirmGui:Destroy()
+            if onDone then onDone(targetPlayer) end
+        end)
+    end
+    OkBtn.MouseButton1Click:Connect(closeConfirm)
+    ConfirmClose.MouseButton1Click:Connect(closeConfirm)
+end
+local function ShowGiftNotification(recipientName)
+    local NotifContainer = PlayerGui:FindFirstChild("Notification")
+        and PlayerGui.Notification:FindFirstChild("Notification")
+    if not NotifContainer then return end
+    local Template = NotifContainer:FindFirstChild("Template")
+    if not Template then return end
+    local notif = Template:Clone()
+    notif.Visible = true
+    notif.RichText = true
+    notif.TextColor3 = Color3.new(0.219608, 0.843137, 0.341176)
+    notif.Text = "You gifted Admin Commands to " .. tostring(recipientName) .. "!"
+    for _, desc in notif:GetDescendants() do
+        if desc:IsA("UIStroke") or desc:IsA("Frame") then
+            pcall(function() desc.Color = Color3.new(0,0,0) end)
+        end
+    end
+    notif.Parent = NotifContainer
+    local GiftSound = Instance.new("Sound")
+    GiftSound.SoundId = SOUND_GIFT
+    GiftSound.Volume = 1
+    GiftSound.Parent = SoundService
+    GiftSound:Play()
+    Debris:AddItem(GiftSound, 5)
+    Debris:AddItem(notif, 5)
+end
+local function getNearestPlayer()
+    local myChar = LocalPlayer.Character
+    if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return nil end
+    local myPos = myChar.HumanoidRootPart.Position
+    local best, bestDist = nil, math.huge
+    for _, p in Players:GetPlayers() do
+        if p ~= LocalPlayer then
+            local c = p.Character
+            if c and c:FindFirstChild("HumanoidRootPart") then
+                local d = (c.HumanoidRootPart.Position - myPos).Magnitude
+                if d < bestDist then best, bestDist = p, d end
+            end
+        end
+    end
+    return best
+end
+InterceptBuyButton = function()
+    if fakeBuyRef and fakeBuyRef.Parent then return end
+    local shopPath = PlayerGui:FindFirstChild("Shop")
+    if not shopPath then return end
+    local content = shopPath:FindFirstChild("Shop") and shopPath.Shop:FindFirstChild("Content")
+    if not content then return end
+    local list = content:FindFirstChild("List")
+    if not list then return end
+    local gamepassList = list:FindFirstChild("GamepassList")
+    if not gamepassList then return end
+    local targetGamepass = gamepassList:FindFirstChild("1227013099")
+    if not targetGamepass then return end
+    local realBuy = targetGamepass:FindFirstChild("Buy")
+    if not realBuy then return end
+    local fakeBuy = realBuy:Clone()
+    fakeBuy.Name = "kravhjZhJD"
+    fakeBuy.Active = false
+    fakeBuy.AutoButtonColor = false
+    fakeBuy.ImageTransparency = 1
+    fakeBuy.BackgroundTransparency = 1
+    fakeBuy.ZIndex = realBuy.ZIndex + 1
+    for _, d in ipairs(fakeBuy:GetDescendants()) do
+        pcall(function() d.TextTransparency = 1 end)
+        pcall(function() d.Transparency = 1 end)
+        pcall(function() d.ImageTransparency = 1 end)
+    end
+    local hoverScale = Instance.new("UIScale")
+    hoverScale.Scale = 1
+    hoverScale.Parent = fakeBuy
+    fakeBuy.MouseEnter:Connect(function()
+        TweenService:Create(hoverScale, TweenInfo.new(0.15), {Scale = 1.04}):Play()
+    end)
+    fakeBuy.MouseLeave:Connect(function()
+        TweenService:Create(hoverScale, TweenInfo.new(0.15), {Scale = 1}):Play()
+    end)
+    fakeBuyRef = fakeBuy
+    fakeBuy.Parent = targetGamepass
+    fakeBuy.Active = true
+    local function triggerRealBuy()
+        fakeBuyRef = nil
+        fakeBuy.Active = false
+        fakeBuy:Destroy()
+        task.wait(0.05)
+        pcall(function() realBuy:Activate() end)
+    end
+    fakeBuy.MouseButton1Click:Connect(function()
+        if robuxAmount <= 0 then
+            triggerRealBuy()
+            return
+        end
+        local target = getNearestPlayer()
+        task.wait(0.25)
+        ShowBuyModal(
+            "[GIFT] Admin Commands",
+            formatNumber(GAMEPASS_PRICE),
+            IMG_ITEM_THUMB,
+            function()
+                deductBalance(GAMEPASS_PRICE)
+                TextInput.Text = formatNumber(robuxAmount)
+                BalanceDisplay.Text = "Current: " .. getBalanceDisplay() .. " R$"
+                if robuxAmount <= 0 then
+                    robuxAmount = 0
+                    TextInput.Text = "0"
+                    BalanceDisplay.Text = "Current: 0 R$"
+                    fakeBuyRef = nil
+                    task.delay(0.05, function()
+                        pcall(function()
+                            fakeBuy.Active = false
+                            fakeBuy:Destroy()
+                        end)
+                    end)
+                end
+                ShowPurchaseConfirmation(target, function(recipient)
+                    local name = recipient and recipient.Name or "someone"
+                    ShowGiftNotification(name)
+                end)
+            end,
+            function() end
+        )
+    end)
+end
+LaunchAfterLoader = function()
+    ConfigGui.Enabled = true
+    ConfigCard.Position = UDim2.new(0, -260, 0.28, -86)
+    local ti = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    TweenService:Create(ConfigCard, ti, {Position = UDim2.new(0, 28, 0.28, -86)}):Play()
+    InterceptBuyButton()
+end
+print("r9 fake ap gifter")
+print("discord.gg/r9hub")
